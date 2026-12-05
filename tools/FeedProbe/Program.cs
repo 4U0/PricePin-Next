@@ -247,7 +247,7 @@ try
 {
     var wa = new WhaleAlertService();
     var snap = await wa.FetchAsync();
-    Console.WriteLine($"  Whale Alert     {snap.Transfers.Count} transfers, {snap.Headlines.Count} stories, stats {(snap.Stats is null ? "MISSING" : "OK")}");
+    Console.WriteLine($"  Whale Alert     {snap.Transfers.Count} transfers, {snap.Headlines.Count} stories ({snap.Headlines.FirstOrDefault()?.Url}), stats {(snap.Stats is null ? "MISSING" : "OK")}");
     foreach (var t in snap.Transfers.Take(4))
         Console.WriteLine($"    {t.Time:HH:mm} {t.Amount:N0} {t.Symbol} (${t.ValueUsd:N0}) {t.Kind}: {t.Text}");
     if (snap.Stats is { } st)

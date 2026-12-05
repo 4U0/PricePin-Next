@@ -177,13 +177,13 @@ public sealed class WhaleAlertService
             {
                 if (n.ValueKind != JsonValueKind.Object || Json.String(n, "headline") is not { Length: > 0 } title)
                     continue;
-                var url = Json.String(n, "url");
-                if (!IsHttps(url))
+                // Story links are relative to the site ("/stories/d387…/Bitcoin-plunges").
+                if (Absolute(Json.String(n, "url")) is not { } url)
                     continue;
                 IReadOnlyList<string> sites = n.TryGetProperty("articles", out var arts) && arts.ValueKind == JsonValueKind.Array
                     ? arts.EnumerateArray().Select(SiteName).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList()
                     : [];
-                headlines.Add(new ChainHeadline(title.Trim(), url!, sites));
+                headlines.Add(new ChainHeadline(title.Trim(), url, sites));
             }
         }
 
@@ -366,6 +366,17 @@ public sealed class WhaleAlertService
                 count++;
         }
         return count;
+    }
+
+    /// <summary>An https link on whale-alert.io for a relative path, or the link itself when it is already https.</summary>
+    internal static string? Absolute(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return null;
+        if (url.StartsWith('/') && !url.StartsWith("//", StringComparison.Ordinal)
+            && Uri.TryCreate(new Uri(Home), url, out var rel) && rel.Scheme == Uri.UriSchemeHttps && rel.Host == "whale-alert.io")
+            return rel.AbsoluteUri;
+        return IsHttps(url) ? url : null;
     }
 
     private static bool IsHttps(string? url) =>

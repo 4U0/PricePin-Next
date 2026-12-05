@@ -20,7 +20,8 @@ public class ChainTests
       ],
       "average_buy_price": {"s":"BTC","p":"51,663","c":"-2.50"},
       "news": [
-        {"headline":"Bitcoin remains under heavy pressure","url":"https://whale-alert.io/news/1","articles":["CoinDesk","Decrypt","CoinDesk"]},
+        {"headline":"Bitcoin remains under heavy pressure","url":"/stories/d38702f6181baa/Bitcoin-plunges","articles":[{"site":"CoinDesk"},{"site":"Decrypt"},{"site":"CoinDesk"}]},
+        {"headline":"Absolute link","url":"https://whale-alert.io/stories/2","articles":["The Block"]},
         {"headline":"No link","url":"javascript:alert(1)","articles":[]}
       ],
       "prices": {"s":"BTC","p":"44,559","c":"-15.88"},
@@ -71,8 +72,11 @@ public class ChainTests
         Assert.Equal(46_672_552_392.21252m, s.Volume!.Value);
         Assert.Equal(44_559m, s.Price!.Value);
 
-        var news = Assert.Single(snap.Headlines);
+        Assert.Equal(2, snap.Headlines.Count);
+        var news = snap.Headlines[0];
+        Assert.Equal("https://whale-alert.io/stories/d38702f6181baa/Bitcoin-plunges", news.Url);
         Assert.Equal(new[] { "CoinDesk", "Decrypt" }, news.Sites);
+        Assert.Equal(new[] { "The Block" }, snap.Headlines[1].Sites);
     }
 
     [Theory]
@@ -82,6 +86,13 @@ public class ChainTests
     [InlineData(" unlocked from vesting contract", ChainTransferKind.Other)]
     public void Classify_ReadsDirectionFromTags(string text, ChainTransferKind kind) =>
         Assert.Equal(kind, WhaleAlertService.Classify(text));
+
+    [Theory]
+    [InlineData("//evil.example/x", null)]
+    [InlineData("javascript:alert(1)", null)]
+    [InlineData("/stories/abc", "https://whale-alert.io/stories/abc")]
+    public void Absolute_OnlyMakesWhaleAlertLinks(string url, string? expected) =>
+        Assert.Equal(expected, WhaleAlertService.Absolute(url));
 
     [Fact]
     public void Parse_RejectsSomethingElse()
