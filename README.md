@@ -144,6 +144,7 @@ All four global shortcuts can be changed in *Settings → General*.
 - **Network fees:** Bitcoin fees in sat/vB for the next block, 30 minutes, an hour or economy, and Ethereum gas in gwei, with what a payment costs in your currency. Show them in a widget, and get notified when gas or the Bitcoin fee falls below a level you choose
 - **Event calendar:** this week's high-impact economic releases, upcoming Fed rate decisions and US inflation (CPI) days, and a countdown to the next Bitcoin halving. Show the next event with a countdown in a widget, and get a reminder 15, 30 or 60 minutes before one starts
 - **Prediction odds:** what Polymarket and Kalshi traders give crypto questions, such as how high Bitcoin gets this month or whether an ETF is approved, with each answer's chance and how it moved today. Pin the markets you care about to the top, show the first one in a widget, and get notified when a pinned market moves 10 points. Kalshi keeps it working where Polymarket is blocked
+- **On-chain (optional, off by default):** big transfers on Bitcoin, Ethereum, Solana and other chains as [Whale Alert](https://whale-alert.io) spots them, marked as moving into an exchange, out of one, or newly minted. Also Bitcoin's average buy price, profit ratio, realized profit, on-chain volume and short- vs long-term holder split, plus Whale Alert's top stories. Get notified about transfers of $10M to $500M or more. This reads the data whale-alert.io's own website shows, not its official API, so it may stop working at any time; PricePin is not affiliated with Whale Alert
 
 </details>
 
@@ -212,6 +213,7 @@ PricePin has no account and no tracking. Market data comes from the public sourc
 | mempool.space | Block height and average block time for the halving countdown |
 | Binance, Coinbase, Kraken, Bybit | Market lists for new-listing alerts, and 15-minute candles for volume-spike alerts |
 | [Polymarket](https://docs.polymarket.com), [Kalshi](https://docs.kalshi.com) | Prediction market odds on crypto questions, from their public market data APIs |
+| [whale-alert.io](https://whale-alert.io) | On-chain transfers, Bitcoin holder stats and top stories, only when you turn the On-chain tab on. This is the data file Whale Alert's own home page loads, not its official API, so it is unofficial and may change or stop. |
 
 All of these are public endpoints, so no account or API key is needed. To check which sources work from your network:
 
@@ -308,6 +310,7 @@ Next up:
 - [x] News headlines, whale and liquidation radar, network fees and fee alerts
 - [x] Event calendar, smart alerts and a Stream Deck plugin
 - [x] Prediction market odds
+- [x] On-chain transfers and Bitcoin holder stats from Whale Alert (optional)
 
 </details>
 

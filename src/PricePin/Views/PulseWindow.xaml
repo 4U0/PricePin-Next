@@ -71,6 +71,51 @@
             <StackPanel Orientation="Horizontal" />
         </ItemsPanelTemplate>
 
+        <!-- "› Settings": a small link that shows or hides the settings under it. -->
+        <Style x:Key="Disclosure" TargetType="ToggleButton">
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="6,4">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="Chevron" Text="&#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="10"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{TemplateBinding Content}" Margin="8,0,0,0" FontSize="12"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chevron" Property="Text" Value="&#xE70D;" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- A change in percent, coloured by its Tag: True is up, False is down, empty is neutral. -->
+        <Style x:Key="ChangeByTag" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="Margin" Value="0,1,0,0" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource UpBrush}" />
+                </Trigger>
+                <Trigger Property="Tag" Value="False">
+                    <Setter Property="Foreground" Value="{DynamicResource DownBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="Total" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
             <Setter Property="FontSize" Value="16" />
@@ -101,6 +146,8 @@
                              IsChecked="{Binding Tab, Converter={StaticResource EqualsConverter}, ConverterParameter=News}" />
                 <RadioButton Style="{StaticResource Segment}" GroupName="PulseTab" Content="{DynamicResource Pulse.Radar}"
                              IsChecked="{Binding Tab, Converter={StaticResource EqualsConverter}, ConverterParameter=Radar}" />
+                <RadioButton Style="{StaticResource Segment}" GroupName="PulseTab" Content="{DynamicResource Pulse.Chain}"
+                             IsChecked="{Binding Tab, Converter={StaticResource EqualsConverter}, ConverterParameter=Chain}" />
                 <RadioButton Style="{StaticResource Segment}" GroupName="PulseTab" Content="{DynamicResource Pulse.Fees}"
                              IsChecked="{Binding Tab, Converter={StaticResource EqualsConverter}, ConverterParameter=Fees}" />
                 <RadioButton Style="{StaticResource Segment}" GroupName="PulseTab" Content="{DynamicResource Pulse.Calendar}"
@@ -191,28 +238,7 @@
 
                 <!-- Settings -->
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                    <ToggleButton x:Name="RadarSettingsToggle" HorizontalAlignment="Left" Cursor="Hand" FocusVisualStyle="{x:Null}">
-                        <ToggleButton.Template>
-                            <ControlTemplate TargetType="ToggleButton">
-                                <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="6,4">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock x:Name="Chevron" Text="&#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="10"
-                                                   VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                        <TextBlock Text="{DynamicResource Radar.Settings}" Margin="8,0,0,0" FontSize="12"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
-                                    </StackPanel>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}" />
-                                    </Trigger>
-                                    <Trigger Property="IsChecked" Value="True">
-                                        <Setter TargetName="Chevron" Property="Text" Value="&#xE70D;" />
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </ToggleButton.Template>
-                    </ToggleButton>
+                    <ToggleButton x:Name="RadarSettingsToggle" Style="{StaticResource Disclosure}" Content="{DynamicResource Radar.Settings}" />
                     <StackPanel Margin="2,8,0,0" Visibility="{Binding IsChecked, ElementName=RadarSettingsToggle, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Style="{StaticResource Small}" Text="{DynamicResource Radar.MinWhale}" Margin="0,0,0,4" />
                         <Border Style="{StaticResource SegmentedPanel}" Margin="0,0,0,8">
@@ -278,6 +304,177 @@
                             </ItemsControl>
                         </ScrollViewer>
                     </Grid>
+                </Border>
+            </DockPanel>
+
+            <!-- ================= On-chain (Whale Alert) ================= -->
+            <DockPanel DataContext="{Binding Chain}"
+                       Visibility="{Binding DataContext.IsChainTab, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
+
+                <!-- Off: what it is, that it is unofficial, and the switch -->
+                <Border DockPanel.Dock="Top" Style="{StaticResource Tile}" Visibility="{Binding IsOff, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource TileLabel}" Text="Whale Alert" />
+                        <TextBlock Style="{StaticResource Small}" Text="{DynamicResource Chain.Intro}" Margin="0,4,0,0" />
+                        <TextBlock Style="{StaticResource Small}" Text="{DynamicResource Chain.Unofficial}" Foreground="{DynamicResource TextTertiaryBrush}" Margin="0,6,0,0" />
+                        <Button Style="{StaticResource AccentButton}" Content="{DynamicResource Chain.TurnOn}" Command="{Binding TurnOnCommand}"
+                                HorizontalAlignment="Left" Margin="0,10,0,2" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Bitcoin holder stats -->
+                <Grid DockPanel.Dock="Top" Visibility="{Binding HasStats, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Border Style="{StaticResource Tile}" Margin="0,0,0,8" ToolTip="{DynamicResource Chain.AvgBuyTip}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TileLabel}" Text="{DynamicResource Chain.AvgBuy}" />
+                            <TextBlock Style="{StaticResource Total}" Text="{Binding AvgBuyText}" />
+                            <TextBlock Style="{StaticResource ChangeByTag}" Text="{Binding AvgBuyChange}" Tag="{Binding AvgBuyUp}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Tile}" Margin="0,0,0,8" ToolTip="{DynamicResource Chain.ProfitRatioTip}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TileLabel}" Text="{DynamicResource Chain.ProfitRatio}" />
+                            <TextBlock Style="{StaticResource Total}" Text="{Binding ProfitRatioText}" />
+                            <TextBlock Style="{StaticResource ChangeByTag}" Text="{Binding ProfitRatioChange}" Tag="{Binding ProfitRatioUp}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Row="1" Style="{StaticResource Tile}" Margin="0,0,0,8" ToolTip="{DynamicResource Chain.RealizedTip}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TileLabel}" Text="{DynamicResource Chain.Realized}" />
+                            <TextBlock Style="{StaticResource Total}" Text="{Binding RealizedText}" />
+                            <TextBlock Style="{StaticResource ChangeByTag}" Text="{Binding RealizedChange}" Tag="{Binding RealizedUp}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Tile}" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TileLabel}" Text="{DynamicResource Chain.Volume}" />
+                            <TextBlock Style="{StaticResource Total}" Text="{Binding VolumeText}" />
+                            <TextBlock Style="{StaticResource ChangeByTag}" Text="{Binding VolumeChange}" Tag="{Binding VolumeUp}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource Tile}" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TileLabel}" Text="{DynamicResource Chain.Holders}" />
+                            <Border Height="6" CornerRadius="3" Background="{DynamicResource HoverBrush}" Margin="0,6,0,4">
+                                <!-- Full width, scaled down to the short-term share. -->
+                                <Border CornerRadius="3" Background="{DynamicResource AccentBrush}" RenderTransformOrigin="0,0.5">
+                                    <Border.RenderTransform>
+                                        <ScaleTransform ScaleX="{Binding ShortTermFill}" />
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Border>
+                            <TextBlock Style="{StaticResource Small}" Text="{Binding HoldersText}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Settings -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <ToggleButton x:Name="ChainSettingsToggle" Style="{StaticResource Disclosure}" Content="{DynamicResource Chain.Settings}"
+                                  Visibility="{Binding Enabled, Converter={StaticResource BoolToVisibility}}" />
+                    <StackPanel Margin="2,8,0,0">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsChecked, ElementName=ChainSettingsToggle}" Value="True" />
+                                            <Condition Binding="{Binding Enabled}" Value="True" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <CheckBox Style="{StaticResource ToggleSwitch}" Content="{DynamicResource Chain.TurnOn}" IsChecked="{Binding Enabled}" />
+                        <CheckBox Style="{StaticResource ToggleSwitch}" Content="{DynamicResource Chain.OnlyMyCoins}" IsChecked="{Binding OnlyMyCoins}" />
+                        <CheckBox Style="{StaticResource ToggleSwitch}" Content="{DynamicResource Chain.Notify}" IsChecked="{Binding Notify}" />
+                        <Border Style="{StaticResource SegmentedPanel}" Margin="0,2,0,4" HorizontalAlignment="Left"
+                                Visibility="{Binding Notify, Converter={StaticResource BoolToVisibility}}">
+                            <ItemsControl ItemsSource="{Binding NotifyOptions}" ItemTemplate="{StaticResource ChoiceSegment}" ItemsPanel="{StaticResource Horizontal}" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Small}" Foreground="{DynamicResource TextTertiaryBrush}" Text="{DynamicResource Chain.Sources}" Margin="2,6,0,0"
+                               Visibility="{Binding Enabled, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Status}" Margin="2,0,0,6">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Small}">
+                            <Style.Triggers>
+                                <Trigger Property="Text" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+
+                <!-- Transfers, newest first, then Whale Alert's top stories; each opens on whale-alert.io. -->
+                <Border Style="{StaticResource Card}" Padding="4" Margin="0" Visibility="{Binding Enabled, Converter={StaticResource BoolToVisibility}}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TileLabel}" Text="{DynamicResource Chain.Transfers}" Margin="10,8,0,2" />
+                            <ItemsControl ItemsSource="{Binding Transfers}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:ChainTransferViewModel}">
+                                        <Button Style="{StaticResource RowButton}" Command="{Binding OpenCommand}" ToolTip="{DynamicResource Chain.OpenTip}">
+                                            <DockPanel>
+                                                <TextBlock x:Name="Glyph" DockPanel.Dock="Left" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                                           VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource AccentBrush}" />
+                                                <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Margin="10,0,0,0">
+                                                    <TextBlock x:Name="Value" Text="{Binding ValueText}" HorizontalAlignment="Right" FontFamily="{StaticResource DisplayFont}"
+                                                               FontSize="13.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
+                                                    <TextBlock Text="{Binding MetaText}" HorizontalAlignment="Right" FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </StackPanel>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding AmountText}" FontSize="12.5" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding Text}" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Button>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsUp}" Value="True">
+                                                <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource UpBrush}" />
+                                                <Setter TargetName="Value" Property="Foreground" Value="{DynamicResource UpBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsUp}" Value="False">
+                                                <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource DownBrush}" />
+                                                <Setter TargetName="Value" Property="Foreground" Value="{DynamicResource DownBrush}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Style="{StaticResource TileLabel}" Text="{DynamicResource Chain.Stories}" Margin="10,12,0,2"
+                                       Visibility="{Binding HasHeadlines, Converter={StaticResource BoolToVisibility}}" />
+                            <ItemsControl ItemsSource="{Binding Headlines}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:ChainHeadlineViewModel}">
+                                        <Button Style="{StaticResource RowButton}" Command="{Binding OpenCommand}" ToolTip="{DynamicResource News.OpenTip}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding SitesText}" FontSize="11" Margin="0,3,0,0" Foreground="{DynamicResource TextTertiaryBrush}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
                 </Border>
             </DockPanel>
 
