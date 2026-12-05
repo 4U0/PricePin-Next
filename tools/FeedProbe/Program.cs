@@ -284,7 +284,13 @@ async Task ProbeStream(string name, Uri uri, IReadOnlyList<string> subscribe, Fu
     {
         result = $"{ex.Failure.ToString().ToUpperInvariant()}: {ex.Message}";
     }
-    Console.WriteLine($"  {name,-22} {result}, {messages} messages, {events} events");
+    // GitHub's runners are in the US, where Binance refuses connections (HTTP 451) or, for
+    // futures, connects and sends nothing. Users elsewhere get Binance; the app falls back to
+    // Coinbase trades and runs Bybit liquidations alongside, so this is not a failure.
+    var expected = name.StartsWith("Binance", StringComparison.Ordinal) && messages == 0
+        ? " (expected from US runners: Binance blocks the US; the app uses Coinbase/Bybit there)"
+        : "";
+    Console.WriteLine($"  {name,-22} {result}, {messages} messages, {events} events{expected}");
 }
 await ProbeStream("Binance trades", RadarService.BinanceTradesUri(["BTC", "ETH"]), [], m => RadarService.ParseBinanceAggTrade(m.Span) is null ? 0 : 1, 10);
 // Fills joined into whole orders, the way the radar counts whale trades.
