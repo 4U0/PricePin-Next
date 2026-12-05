@@ -1,6 +1,6 @@
 namespace PricePin.Core.Pulse;
 
-/// <summary>Settings for news, the whale and liquidation radar, and network fees.</summary>
+/// <summary>Settings for news, the whale and liquidation radar, network fees, the calendar, odds and on-chain transfers.</summary>
 public sealed class PulseSettings
 {
     // ---- News ----
@@ -58,6 +58,24 @@ public sealed class PulseSettings
 
     public const int MaxPinnedOdds = 20;
 
+    // ---- On-chain (Whale Alert) ----
+
+    /// <summary>
+    /// Download big on-chain transfers and Bitcoin holder stats from whale-alert.io. Off until the
+    /// user turns it on, because it reads Whale Alert's website data rather than an official API.
+    /// </summary>
+    public bool ChainEnabled { get; set; }
+
+    /// <summary>Show only transfers of coins on the user's widgets or in their portfolio.</summary>
+    public bool ChainOnlyMyCoins { get; set; }
+
+    /// <summary>Notify about new transfers worth at least <see cref="ChainNotifyUsd"/>.</summary>
+    public bool NotifyChain { get; set; }
+
+    public decimal ChainNotifyUsd { get; set; } = 100_000_000m;
+
+    public static IReadOnlyList<decimal> ChainNotifyThresholds { get; } = [10_000_000m, 50_000_000m, 100_000_000m, 500_000_000m];
+
     public static IReadOnlyList<decimal> WhaleThresholds { get; } = [100_000m, 250_000m, 500_000m, 1_000_000m, 5_000_000m];
     public static IReadOnlyList<decimal> LiquidationThresholds { get; } = [10_000m, 50_000m, 100_000m, 500_000m, 1_000_000m];
     public static IReadOnlyList<decimal> NotifyThresholds { get; } = [1_000_000m, 5_000_000m, 10_000_000m, 25_000_000m];
@@ -70,6 +88,7 @@ public sealed class PulseSettings
         if (EthGasBelowGwei is { } g && (g <= 0 || g > 10_000)) EthGasBelowGwei = null;
         if (BtcFeeBelowSatVb is { } b && (b <= 0 || b > 10_000)) BtcFeeBelowSatVb = null;
         if (!RemindOptions.Contains(CalendarRemindMinutes)) CalendarRemindMinutes = 0;
+        ChainNotifyUsd = Clamp(ChainNotifyUsd, 1_000_000m, 10_000_000_000m, 100_000_000m);
         PinnedOdds = (PinnedOdds ?? [])
             .Where(id => id is { Length: > 3 and <= 120 } && (id.StartsWith("pm:", StringComparison.Ordinal) || id.StartsWith("ks:", StringComparison.Ordinal)))
             .Distinct(StringComparer.Ordinal)

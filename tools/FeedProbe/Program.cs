@@ -13,6 +13,7 @@ using PricePin.Core.Events;
 using PricePin.Core.Alerts;
 using PricePin.Core.Listings;
 using PricePin.Core.Odds;
+using PricePin.Core.OnChain;
 
 var seconds = args.Length > 0 && int.TryParse(args[0], out var s) ? s : 12;
 var coins = args.Skip(1).DefaultIfEmpty("BTC").Concat(args.Length > 1 ? [] : ["ETH", "SOL"]).ToArray();
@@ -241,6 +242,24 @@ catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException o
     Console.WriteLine($"  Kalshi series   FAILED ({ex.GetType().Name}: {ex.Message})");
 }
 
+Console.WriteLine("\nWhale Alert (whale-alert.io data.json, unofficial):");
+try
+{
+    var wa = new WhaleAlertService();
+    var snap = await wa.FetchAsync();
+    Console.WriteLine($"  Whale Alert     {snap.Transfers.Count} transfers, {snap.Headlines.Count} stories ({snap.Headlines.FirstOrDefault()?.Url}), stats {(snap.Stats is null ? "MISSING" : "OK")}");
+    foreach (var t in snap.Transfers.Take(4))
+        Console.WriteLine($"    {t.Time:HH:mm} {t.Amount:N0} {t.Symbol} (${t.ValueUsd:N0}) {t.Kind}: {t.Text}");
+    if (snap.Stats is { } st)
+        Console.WriteLine($"    avg buy {st.AverageBuyPrice?.Value:N0}, profit ratio {st.ProfitRatio?.Value}, realized {st.RealizedProfit?.Value:N0}, holders {st.ShortTermPercent}/{st.LongTermPercent}, volume {st.Volume?.Value:N0}");
+    var again = await wa.FetchAsync();
+    Console.WriteLine($"  second fetch    {(ReferenceEquals(again, snap) ? "not modified (cached)" : "downloaded again")}");
+}
+catch (FeedException ex)
+{
+    Console.WriteLine($"  Whale Alert     FAILED ({ex.Failure}: {ex.Message}{(ex.InnerException is { } inner ? " / " + inner.Message : "")})");
+}
+
 Console.WriteLine("\nWhale and liquidation streams (every trade counted, no size filter):");
 async Task ProbeStream(string name, Uri uri, IReadOnlyList<string> subscribe, Func<ReadOnlyMemory<byte>, int> parse, int secs, string? ping = null)
 {
@@ -265,7 +284,13 @@ async Task ProbeStream(string name, Uri uri, IReadOnlyList<string> subscribe, Fu
     {
         result = $"{ex.Failure.ToString().ToUpperInvariant()}: {ex.Message}";
     }
-    Console.WriteLine($"  {name,-22} {result}, {messages} messages, {events} events");
+    // GitHub's runners are in the US, where Binance refuses connections (HTTP 451) or, for
+    // futures, connects and sends nothing. Users elsewhere get Binance; the app falls back to
+    // Coinbase trades and runs Bybit liquidations alongside, so this is not a failure.
+    var expected = name.StartsWith("Binance", StringComparison.Ordinal) && messages == 0
+        ? " (expected from US runners: Binance blocks the US; the app uses Coinbase/Bybit there)"
+        : "";
+    Console.WriteLine($"  {name,-22} {result}, {messages} messages, {events} events{expected}");
 }
 await ProbeStream("Binance trades", RadarService.BinanceTradesUri(["BTC", "ETH"]), [], m => RadarService.ParseBinanceAggTrade(m.Span) is null ? 0 : 1, 10);
 // Fills joined into whole orders, the way the radar counts whale trades.

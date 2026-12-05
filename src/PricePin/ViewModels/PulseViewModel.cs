@@ -154,6 +154,9 @@ public sealed partial class PulseViewModel : ObservableObject, IDisposable
         Calendar.NotificationRequested += (title, body) => NotificationRequested?.Invoke(title, body);
         Odds = new OddsViewModel(app, () => IsWindowOpen, TaggableCoins);
         Odds.NotificationRequested += (title, body) => NotificationRequested?.Invoke(title, body);
+        // Whale Alert is only asked while its tab is showing (or for notifications), to keep requests few.
+        Chain = new ChainViewModel(app, () => IsWindowOpen && IsChainTab);
+        Chain.NotificationRequested += (title, body) => NotificationRequested?.Invoke(title, body);
 
         _radar.EventReceived += e => _incoming.Enqueue(e);
         _radar.SourceChanged += OnRadarSourceChanged;
@@ -181,13 +184,20 @@ public sealed partial class PulseViewModel : ObservableObject, IDisposable
 
     // ---- Window tabs --------------------------------------------------------------------
 
-    /// <summary>"News", "Radar", "Fees", "Calendar" or "Odds".</summary>
+    /// <summary>"News", "Radar", "Chain", "Fees", "Calendar" or "Odds".</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNewsTab), nameof(IsRadarTab), nameof(IsFeesTab), nameof(IsCalendarTab), nameof(IsOddsTab))]
+    [NotifyPropertyChangedFor(nameof(IsNewsTab), nameof(IsRadarTab), nameof(IsChainTab), nameof(IsFeesTab), nameof(IsCalendarTab), nameof(IsOddsTab))]
     private string _tab = "News";
 
     public bool IsNewsTab => Tab == "News";
     public bool IsRadarTab => Tab == "Radar";
+    public bool IsChainTab => Tab == "Chain";
+
+    partial void OnTabChanged(string value)
+    {
+        if (value == "Chain")
+            Chain.OnTick();
+    }
     public bool IsFeesTab => Tab == "Fees";
     public bool IsCalendarTab => Tab == "Calendar";
     public bool IsOddsTab => Tab == "Odds";
@@ -198,8 +208,11 @@ public sealed partial class PulseViewModel : ObservableObject, IDisposable
     /// <summary>Prediction market odds from Polymarket and Kalshi.</summary>
     public OddsViewModel Odds { get; }
 
+    /// <summary>Big on-chain transfers and Bitcoin holder stats from Whale Alert (off until turned on).</summary>
+    public ChainViewModel Chain { get; }
+
     [RelayCommand]
-    private Task Reload() => IsFeesTab ? LoadFeesAsync() : IsNewsTab ? LoadNewsAsync() : IsCalendarTab ? Calendar.Reload() : IsOddsTab ? Odds.Reload() : Task.CompletedTask;
+    private Task Reload() => IsFeesTab ? LoadFeesAsync() : IsNewsTab ? LoadNewsAsync() : IsCalendarTab ? Calendar.Reload() : IsOddsTab ? Odds.Reload() : IsChainTab ? Chain.Reload() : Task.CompletedTask;
 
     // ---- Who needs what -----------------------------------------------------------------
 
@@ -262,6 +275,7 @@ public sealed partial class PulseViewModel : ObservableObject, IDisposable
             UpdateFeeCosts();
         Calendar.OnTick();
         Odds.OnTick();
+        Chain.OnTick();
     }
 
     // ---- News ---------------------------------------------------------------------------
@@ -763,6 +777,7 @@ public sealed partial class PulseViewModel : ObservableObject, IDisposable
         RefilterRadar();
         Calendar.RefreshText();
         Odds.RefreshText();
+        Chain.RefreshText();
         RadarSources = SourcesText();
     }
 
@@ -796,6 +811,7 @@ public sealed partial class PulseViewModel : ObservableObject, IDisposable
         _lifetime.Cancel();
         Calendar.Stop();
         Odds.Stop();
+        Chain.Stop();
         _tick.Stop();
         _radarFlush.Stop();
         _ = _radar.DisposeAsync();
